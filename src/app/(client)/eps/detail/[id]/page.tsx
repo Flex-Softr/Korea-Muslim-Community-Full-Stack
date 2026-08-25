@@ -35,6 +35,7 @@ export default async function EpsDetailPage({ params }: PageProps) {
       localeContent={row.localeContent}
       coverImage={row.coverImage ?? null}
       videoUrl={row.videoUrl ?? null}
+      fileUrl={row.fileUrl ?? null}
       dateIso={row.dateIso}
       initialLang={lang}
     />

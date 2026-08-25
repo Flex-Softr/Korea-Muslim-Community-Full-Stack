@@ -218,19 +218,6 @@ export async function listDashboardContent(type: DashboardContentType): Promise<
 export async function listDashboardContentSummary(type: DashboardContentType): Promise<DashboardContentRow[]> {
   const rows = await prismaContentTable(type).findMany({
     orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      title: true,
-      category: true,
-      createdAt: true,
-      description: true,
-      coverImage: true,
-      videoUrl: true,
-      createdById: true,
-      status: true,
-      slug: true,
-      localeContent: true,
-    },
   });
   return rows.map((row: unknown) => mapContentRow(row as DbContentRow));
 }
@@ -281,10 +268,15 @@ export async function createDashboardContent(
       description: en.description || localeContent.ko.description || localeContent.bn.description,
       coverImage: input.coverImage?.trim() ?? "",
       videoUrl: input.videoUrl?.trim() || null,
-      ...(type === "download"
+      ...(type === "download" || type === "other-page"
         ? {
             fileUrl: input.fileUrl?.trim() || null,
-            fileSource: input.fileSource === "external" ? "external" : "upload",
+            fileSource:
+              input.fileSource === "external"
+                ? "external"
+                : input.fileUrl
+                  ? "upload"
+                  : null,
           }
         : {}),
       createdById: input.createdById,
@@ -304,19 +296,6 @@ export async function listDashboardContentByCreator(
   const rows = await prismaContentTable(type).findMany({
     where: { createdById: creatorId },
     orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      title: true,
-      category: true,
-      createdAt: true,
-      description: true,
-      coverImage: true,
-      videoUrl: true,
-      createdById: true,
-      status: true,
-      slug: true,
-      localeContent: true,
-    },
   });
   return rows.map((row: unknown) => mapContentRow(row as DbContentRow));
 }
@@ -410,9 +389,9 @@ export async function updateDashboardContent(
     localeContent: localeContent as unknown as Prisma.InputJsonValue,
     ...(input.coverImage !== undefined ? { coverImage: input.coverImage?.trim() || null } : {}),
     ...(input.videoUrl !== undefined ? { videoUrl: input.videoUrl.trim() || null } : {}),
-    ...(type === "download" && input.fileUrl !== undefined ? { fileUrl: input.fileUrl.trim() || null } : {}),
-    ...(type === "download" && input.fileSource !== undefined
-      ? { fileSource: input.fileSource === "external" ? "external" : "upload" }
+    ...((type === "download" || type === "other-page") && input.fileUrl !== undefined ? { fileUrl: input.fileUrl?.trim() || null } : {}),
+    ...((type === "download" || type === "other-page") && input.fileSource !== undefined
+      ? { fileSource: input.fileSource === "external" ? "external" : input.fileUrl ? "upload" : null }
       : {}),
     ...(input.status !== undefined
       ? {

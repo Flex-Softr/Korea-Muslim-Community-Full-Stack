@@ -232,6 +232,8 @@ model DashboardOtherPageData {
   description   String?
   coverImage    String?
   videoUrl      String?
+  fileUrl       String?
+  fileSource    String?
   slug          String?
   localeContent Json?
   createdById   String?

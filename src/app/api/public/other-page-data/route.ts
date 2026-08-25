@@ -30,6 +30,7 @@ export async function GET(request: Request) {
         rawCategory: row.category,
         slug: row.slug,
         link: row.videoUrl || null,
+        fileUrl: row.fileUrl || null,
       };
     }),
     pagination: {

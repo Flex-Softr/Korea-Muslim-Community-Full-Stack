@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { ArrowLeft, Calendar, ExternalLink, Tag } from "lucide-react";
+import { ArrowLeft, Calendar, Download, ExternalLink, Tag } from "lucide-react";
 import { ParentModuleSidebar } from "@/components/layout/parent-module-sidebar";
 import { PageBanner } from "@/components/layout/page-banner";
 import { useI18n } from "@/components/providers/language-provider";
@@ -22,6 +22,7 @@ type Props = {
   localeContent: LocaleContentMap;
   coverImage: string | null;
   videoUrl?: string | null;
+  fileUrl?: string | null;
   dateIso: string;
   initialLang: Lang;
 };
@@ -31,6 +32,7 @@ export function EpsDetailView({
   localeContent,
   coverImage,
   videoUrl,
+  fileUrl,
   dateIso,
   initialLang,
 }: Props) {
@@ -139,7 +141,29 @@ export function EpsDetailView({
                 </p>
               )}
 
-              {videoUrl && videoUrl.trim() ? (
+              {fileUrl && fileUrl.trim() ? (
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <a
+                    href={fileUrl.trim()}
+                    download
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#2c7bb6] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#256fa3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2c7bb6]/50"
+                  >
+                    <Download className="size-4" aria-hidden />
+                    Download Form (PDF)
+                  </a>
+                  {videoUrl && videoUrl.trim() ? (
+                    <a
+                      href={videoUrl.trim()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2c7bb6]/50"
+                    >
+                      Open Link
+                      <ExternalLink className="size-4" aria-hidden />
+                    </a>
+                  ) : null}
+                </div>
+              ) : videoUrl && videoUrl.trim() ? (
                 <div className="mt-8">
                   <a
                     href={videoUrl.trim()}

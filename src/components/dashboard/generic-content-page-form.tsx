@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { FileUploader } from "@/components/ui/file-uploader";
 import { ImageUploader } from "@/components/ui/image-uploader";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,6 +51,7 @@ type ContentRow = {
   localeContent: LocaleContentMap;
   coverImage: string;
   videoUrl?: string;
+  fileUrl?: string;
 };
 
 function richTextToPlainText(value: string): string {
@@ -129,6 +131,7 @@ export function AddGenericContentPageForm({ type }: { type: GenericContentType }
   const [localeContent, setLocaleContent] = useState<LocaleContentMap>(emptyLocaleContentMap());
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string>("");
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -166,12 +169,21 @@ export function AddGenericContentPageForm({ type }: { type: GenericContentType }
     });
   };
 
+  const block = localeContent[editLocale];
+  const { module: activeModule, tab: activeTab } = type === "other-page" && block.category
+    ? findModuleAndTabByCategory(block.category)
+    : { module: "" as const, tab: "" };
+  const isEpsForm =
+    type === "other-page" &&
+    activeModule === "EPS" &&
+    (activeTab === "EPS - Form" || block.category === "EPS - Form");
+
   const onCreate = () => {
     if (isSubmitting) return;
-    const block = localeContent[editLocale];
-    const titleValue = block.title.trim();
-    const descriptionValue = block.description.trim();
-    const categoryValue = block.category.trim();
+    const currentBlock = localeContent[editLocale];
+    const titleValue = currentBlock.title.trim();
+    const descriptionValue = currentBlock.description.trim();
+    const categoryValue = currentBlock.category.trim();
 
     if (!titleValue) return notify("Title is required for the active language.", "warning");
     if (!richTextToPlainText(descriptionValue)) return notify("Description is required for the active language.", "warning");
@@ -194,6 +206,7 @@ export function AddGenericContentPageForm({ type }: { type: GenericContentType }
             localeContent,
             coverImage,
             videoUrl: videoUrl.trim() || undefined,
+            fileUrl: isEpsForm && fileUrl ? fileUrl.trim() : (type === "other-page" && fileUrl ? fileUrl.trim() : undefined),
           }),
         });
         if (!res.ok) {
@@ -206,6 +219,7 @@ export function AddGenericContentPageForm({ type }: { type: GenericContentType }
         setLocaleContent(emptyLocaleContentMap());
         setCoverImage(null);
         setVideoUrl("");
+        setFileUrl(null);
         setEditLocale("en");
         
         // redirect
@@ -217,11 +231,6 @@ export function AddGenericContentPageForm({ type }: { type: GenericContentType }
       }
     })();
   };
-
-  const block = localeContent[editLocale];
-  const { module: activeModule, tab: activeTab } = type === "other-page" && block.category
-    ? findModuleAndTabByCategory(block.category)
-    : { module: "" as const, tab: "" };
 
   return (
     <section className="space-y-4">
@@ -298,6 +307,19 @@ export function AddGenericContentPageForm({ type }: { type: GenericContentType }
                     ))}
                 </select>
               </div>
+              {isEpsForm && (
+                <div className="space-y-2">
+                  <Label>PDF File (Optional)</Label>
+                  <FileUploader
+                    value={fileUrl}
+                    onChange={setFileUrl}
+                    accept=".pdf,application/pdf"
+                    uploadType="other-page"
+                    uploadFolder="files"
+                    helperText="Upload PDF file. When visitors click this form card on the website, this PDF will automatically download."
+                  />
+                </div>
+              )}
             </>
           ) : (
             <div className="space-y-2">
@@ -338,6 +360,7 @@ export function EditGenericContentPageForm({ type, id }: { type: GenericContentT
   const [localeContent, setLocaleContent] = useState<LocaleContentMap | null>(null);
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string>("");
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -368,6 +391,7 @@ export function EditGenericContentPageForm({ type, id }: { type: GenericContentT
         setLocaleContent(cloneLocaleMap(item.localeContent));
         setCoverImage(item.coverImage ?? null);
         setVideoUrl(item.videoUrl ?? "");
+        setFileUrl(item.fileUrl ?? null);
         setCategories((categoryData.items ?? []).map((c) => c.name));
       } catch {
         if (!cancelled) notify(`Could not load ${config.label.toLowerCase()}.`, "error");
@@ -381,13 +405,22 @@ export function EditGenericContentPageForm({ type, id }: { type: GenericContentT
     };
   }, [config.api, config.categoryType, config.label, config.listHref, id, notify, router]);
 
+  const block = localeContent?.[editLocale];
+  const { module: activeModule, tab: activeTab } = type === "other-page" && block?.category
+    ? findModuleAndTabByCategory(block.category)
+    : { module: "" as const, tab: "" };
+  const isEpsForm =
+    type === "other-page" &&
+    activeModule === "EPS" &&
+    (activeTab === "EPS - Form" || block?.category === "EPS - Form");
+
   const onSave = () => {
     if (isSubmitting || !localeContent) return;
-    const block = localeContent[editLocale];
-    if (!block.title.trim()) return notify("Title is required for the selected language.", "warning");
-    if (!richTextToPlainText(block.description.trim())) return notify("Description is required for the selected language.", "warning");
+    const currentBlock = localeContent[editLocale];
+    if (!currentBlock.title.trim()) return notify("Title is required for the selected language.", "warning");
+    if (!richTextToPlainText(currentBlock.description.trim())) return notify("Description is required for the selected language.", "warning");
     
-    if (type !== "other-page" && !block.category.trim()) {
+    if (type !== "other-page" && !currentBlock.category.trim()) {
       return notify("Category is required for the selected language.", "warning");
     }
 
@@ -397,7 +430,12 @@ export function EditGenericContentPageForm({ type, id }: { type: GenericContentT
         const res = await fetch(`${config.api}/${id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ localeContent, coverImage, videoUrl: videoUrl.trim() || null }),
+          body: JSON.stringify({
+            localeContent,
+            coverImage,
+            videoUrl: videoUrl.trim() || null,
+            fileUrl: isEpsForm && fileUrl ? fileUrl.trim() : (type === "other-page" && fileUrl ? fileUrl.trim() : null),
+          }),
         });
         if (!res.ok) {
           notify(`Could not update ${config.label.toLowerCase()}.`, "error");
@@ -412,11 +450,6 @@ export function EditGenericContentPageForm({ type, id }: { type: GenericContentT
       }
     })();
   };
-
-  const block = localeContent?.[editLocale];
-  const { module: activeModule, tab: activeTab } = type === "other-page" && block?.category
-    ? findModuleAndTabByCategory(block.category)
-    : { module: "" as const, tab: "" };
 
   return (
     <section className="space-y-4">
@@ -496,6 +529,19 @@ export function EditGenericContentPageForm({ type, id }: { type: GenericContentT
                       ))}
                   </select>
                 </div>
+                {isEpsForm && (
+                  <div className="space-y-2">
+                    <Label>PDF File (Optional)</Label>
+                    <FileUploader
+                      value={fileUrl}
+                      onChange={setFileUrl}
+                      accept=".pdf,application/pdf"
+                      uploadType="other-page"
+                      uploadFolder="files"
+                      helperText="Upload PDF file. When visitors click this form card on the website, this PDF will automatically download."
+                    />
+                  </div>
+                )}
               </>
             ) : (
               <div className="space-y-2">

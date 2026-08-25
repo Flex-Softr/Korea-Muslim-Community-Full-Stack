@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, FileText, MessageCircle } from "lucide-react";
+import { ArrowUpRight, Download, FileText, MessageCircle } from "lucide-react";
 import { ModuleTabsSidebar } from "@/components/layout/module-tabs-sidebar";
 import { useLanguage, useI18n } from "@/components/providers/language-provider";
 import { PARENT_MODULES, tabHref as buildTabHref } from "@/lib/module-sections/config";
@@ -83,6 +83,7 @@ function DynamicTabContent({ category }: { category: string }) {
       title: string;
       image?: string;
       link?: string | null;
+      fileUrl?: string | null;
     }>
   >([]);
   const [loading, setLoading] = useState(false);
@@ -130,18 +131,28 @@ function DynamicTabContent({ category }: { category: string }) {
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
       {items.map((item) => {
+        const hasPdf = Boolean(item.fileUrl && item.fileUrl.trim());
         const hasLink = Boolean(item.link && item.link.trim());
-        const targetHref = hasLink ? item.link!.trim() : `/eps/detail/${item.id}`;
-        const isExternal = hasLink && (targetHref.startsWith("http://") || targetHref.startsWith("https://") || targetHref.startsWith("//"));
 
-        return (
-          <Link
-            key={item.id}
-            href={targetHref}
-            target={isExternal ? "_blank" : undefined}
-            rel={isExternal ? "noopener noreferrer" : undefined}
-            className="group flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2c7bb6]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2c7bb6]/50"
-          >
+        let targetHref = `/eps/detail/${item.id}`;
+        let isDownload = false;
+        let isExternal = false;
+
+        if (hasPdf) {
+          targetHref = item.fileUrl!.trim();
+          isDownload = true;
+        } else if (hasLink) {
+          targetHref = item.link!.trim();
+          isExternal =
+            targetHref.startsWith("http://") ||
+            targetHref.startsWith("https://") ||
+            targetHref.startsWith("//");
+        }
+
+        const isAnchor = isDownload || isExternal;
+
+        const cardBody = (
+          <>
             <div className="relative aspect-video w-full overflow-hidden bg-muted">
               {item.image && item.image !== "/brand/logo.png" ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -156,17 +167,54 @@ function DynamicTabContent({ category }: { category: string }) {
                 </div>
               )}
               <div className="absolute inset-0 bg-[#2c7bb6]/0 transition-colors duration-200 group-hover:bg-[#2c7bb6]/10" />
-              <ArrowUpRight
-                className="absolute right-2 top-2 size-4 rounded-full bg-white/80 p-0.5 text-[#2c7bb6] opacity-0 shadow-sm transition-opacity duration-200 group-hover:opacity-100"
-                aria-hidden
-              />
+              {isDownload ? (
+                <Download
+                  className="absolute right-2 top-2 size-5 rounded-full bg-white/90 p-1 text-[#2c7bb6] opacity-0 shadow-sm transition-opacity duration-200 group-hover:opacity-100"
+                  aria-hidden
+                />
+              ) : (
+                <ArrowUpRight
+                  className="absolute right-2 top-2 size-4 rounded-full bg-white/80 p-0.5 text-[#2c7bb6] opacity-0 shadow-sm transition-opacity duration-200 group-hover:opacity-100"
+                  aria-hidden
+                />
+              )}
             </div>
 
-            <div className="flex flex-1 items-center px-3 py-2.5">
+            <div className="flex flex-1 items-center justify-between px-3 py-2.5">
               <span className="line-clamp-2 text-sm font-medium leading-snug text-foreground transition-colors group-hover:text-[#2c7bb6]">
                 {item.title}
               </span>
+              {isDownload && (
+                <span className="ml-1.5 shrink-0 rounded bg-[#2c7bb6]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#2c7bb6]">
+                  PDF
+                </span>
+              )}
             </div>
+          </>
+        );
+
+        if (isAnchor) {
+          return (
+            <a
+              key={item.id}
+              href={targetHref}
+              download={isDownload ? true : undefined}
+              target={isDownload ? undefined : isExternal ? "_blank" : undefined}
+              rel={isExternal ? "noopener noreferrer" : undefined}
+              className="group flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2c7bb6]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2c7bb6]/50"
+            >
+              {cardBody}
+            </a>
+          );
+        }
+
+        return (
+          <Link
+            key={item.id}
+            href={targetHref}
+            className="group flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2c7bb6]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2c7bb6]/50"
+          >
+            {cardBody}
           </Link>
         );
       })}
