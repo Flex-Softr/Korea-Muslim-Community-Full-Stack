@@ -8,8 +8,7 @@ import { BlogNewsCard } from "@/components/blog/blog-news-card";
 import { blogPostPath, type StudentNewsPost } from "@/data/student-news";
 import { useLanguage } from "@/components/providers/language-provider";
 import { pickLocalizedFields } from "@/lib/i18n/content-locale";
-import { cn } from "@/lib/utils";
-import { stripHtmlTags } from "@/lib/utils";
+import { cn, stripHtmlTags, truncateWords } from "@/lib/utils";
 
 export function OurBlogSection({
   embedded = false,
@@ -51,8 +50,11 @@ export function OurBlogSection({
     ? pickLocalizedFields(featuredItem.localeContent, lang)
     : null;
   const featuredTitle = stripHtmlTags(featuredLocalized?.title || featuredItem.title);
-  const featuredExcerpt =
-    featuredLocalized?.description?.trim() || featuredItem.excerpt;
+  const rawFeaturedExcerpt =
+    featuredLocalized?.description?.trim() ||
+    featuredItem.content?.trim() ||
+    featuredItem.excerpt;
+  const featuredExcerpt = truncateWords(stripHtmlTags(rawFeaturedExcerpt), 120);
   const featuredCategory = featuredLocalized?.category || featuredItem.category;
 
   return (
@@ -132,7 +134,7 @@ export function OurBlogSection({
                 </Link>
               </h3>
               <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-                {stripHtmlTags(featuredExcerpt)}
+                {featuredExcerpt}
               </p>
               <Link
                 href={featuredHref}

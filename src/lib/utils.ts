@@ -24,3 +24,17 @@ export function cleanHtml(html: string): string {
   cleaned = cleaned.replace(/<script[^>]*>([\s\S]*?)<\/script>/gi, "");
   return cleaned;
 }
+
+/**
+ * Truncate a string to a given number of words and append an ellipsis ("...") if truncated.
+ * Strips extra whitespace and trims trailing punctuation before the ellipsis.
+ */
+export function truncateWords(text: string, maxWords = 120): string {
+  if (!text) return "";
+  const trimmed = text.trim();
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) {
+    return trimmed;
+  }
+  return words.slice(0, maxWords).join(" ").replace(/[,.;:!?।॥…\s]+$/, "") + "...";
+}
