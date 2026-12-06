@@ -459,6 +459,7 @@
   "download": {
     "menu": "গ্রন্থাগার",
     "itemPdf": "পিডিএফ",
+    "itemLibrary": "লাইব্রেরি",
     "itemEbookLeaflet": "ই-বুক ও লিফলেট",
     "itemBook": "বই",
     "itemForm": "ফর্ম",

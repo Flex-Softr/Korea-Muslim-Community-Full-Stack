@@ -459,6 +459,7 @@
   "download": {
     "menu": "Library",
     "itemPdf": "PDF",
+    "itemLibrary": "Library",
     "itemEbookLeaflet": "eBook & Leaflet",
     "itemBook": "Book",
     "itemForm": "Form",
