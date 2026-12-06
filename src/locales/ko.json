@@ -459,6 +459,7 @@
   "download": {
     "menu": "자료실",
     "itemPdf": "PDF",
+    "itemLibrary": "라이브러리",
     "itemEbookLeaflet": "전자책·리플렛",
     "itemBook": "도서",
     "itemForm": "양식",

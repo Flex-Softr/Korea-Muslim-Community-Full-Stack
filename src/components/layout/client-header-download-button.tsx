@@ -14,14 +14,21 @@ import { useLanguage } from "@/components/providers/language-provider";
 import type { Lang } from "@/lib/i18n/lang";
 import { cn } from "@/lib/utils";
 
+/** External digital library, opened in a new tab. */
+export const LIBRARY_URL = "https://library.kmckr.org";
+
 const DOWNLOAD_ITEMS = [
-  { labelKey: "download.itemPdf", href: "/download/pdf" },
+  { labelKey: "download.itemLibrary", href: LIBRARY_URL, external: true },
   { labelKey: "download.itemEbookLeaflet", href: "/download/ebook-leaflet" },
   { labelKey: "download.itemBook", href: "/download/book" },
   { labelKey: "download.itemForm", href: "/download/form" },
   { labelKey: "download.itemPoster", href: "/download/poster" },
   { labelKey: "download.itemSyllabus", href: "/download/syllabus" },
-] as const;
+] as const satisfies ReadonlyArray<{
+  labelKey: string;
+  href: string;
+  external?: boolean;
+}>;
 
 function downloadButtonClassName(lang: Lang) {
   return cn(
@@ -73,8 +80,26 @@ export const DownloadMenu: FC<DownloadMenuProps> = ({
   );
 
   const links = DOWNLOAD_ITEMS.map((item) => {
-    const active = isDownloadActive(pathname, item.href);
     const label = downloadMenuLabel(t, item.labelKey);
+
+    if ("external" in item && item.external) {
+      return (
+        <li key={item.href} role="presentation">
+          <a
+            href={item.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            role="menuitem"
+            className={flyoutRowClass(lang)}
+            onClick={() => variant === "drawer" && setDrawerOpen(false)}
+          >
+            {label}
+          </a>
+        </li>
+      );
+    }
+
+    const active = isDownloadActive(pathname, item.href);
 
     return (
       <li key={item.href} role="presentation">
